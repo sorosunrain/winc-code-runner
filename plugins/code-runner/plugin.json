@@ -1,0 +1,233 @@
+{
+  "$schema": "https://winc.si/schema/plugin.schema.json",
+  "manifestVersion": 1,
+  "type": "code",
+  "id": "wp.plugin.winc.code-runner",
+  "name": "%name%",
+  "description": "%description%",
+  "version": "0.1.0",
+  "winc": ">=0.4.0",
+  "license": "MIT",
+  "categories": [
+    "tools"
+  ],
+  "platforms": [
+    "macos",
+    "linux",
+    "windows"
+  ],
+  "permissions": [
+    {
+      "kind": "file",
+      "scope": "all"
+    },
+    "process"
+  ],
+  "main": {
+    "command": "${plugin:dir}/bin/code-runner"
+  },
+  "contributes": {
+    "buttons": [
+      {
+        "command": "main:wp.plugin.winc.code-runner.toggle",
+        "where": "tabBar",
+        "title": "%toggle%",
+        "icon": "winc:run",
+        "when": {
+          "extensions": [
+            "js",
+            "mjs",
+            "cjs",
+            "jsx",
+            "ts",
+            "mts",
+            "cts",
+            "tsx",
+            "py",
+            "pyw",
+            "sh",
+            "bash",
+            "zsh",
+            "go",
+            "java",
+            "c",
+            "cc",
+            "cpp",
+            "cxx",
+            "rs",
+            "swift",
+            "lua",
+            "rb",
+            "php",
+            "pl",
+            "dart",
+            "kts"
+          ],
+          "remote": false,
+          "settings": {
+            "showRunButton": true
+          }
+        }
+      }
+    ],
+    "menus": [
+      {
+        "command": "main:wp.plugin.winc.code-runner.run",
+        "where": [
+          "editor",
+          "selection",
+          "file",
+          "tab"
+        ],
+        "title": "%run%",
+        "icon": "winc:run",
+        "when": {
+          "remote": false
+        }
+      },
+      {
+        "command": "main:wp.plugin.winc.code-runner.file",
+        "where": [
+          "selection"
+        ],
+        "title": "%file%",
+        "icon": "winc:file-code",
+        "when": {
+          "remote": false
+        }
+      },
+      {
+        "command": "main:wp.plugin.winc.code-runner.pick",
+        "where": [
+          "editor",
+          "selection"
+        ],
+        "title": "%pick%",
+        "icon": "winc:code",
+        "when": {
+          "remote": false
+        }
+      },
+      {
+        "command": "main:wp.plugin.winc.code-runner.custom",
+        "where": [
+          "editor",
+          "selection"
+        ],
+        "title": "%custom%",
+        "icon": "winc:terminal",
+        "when": {
+          "remote": false
+        }
+      }
+    ],
+    "keybindings": [
+      {
+        "key": "ctrl+alt+r",
+        "command": "main:wp.plugin.winc.code-runner.run",
+        "when": {
+          "remote": false
+        },
+        "platforms": [
+          "macos"
+        ]
+      },
+      {
+        "key": "ctrl+alt+f5",
+        "command": "main:wp.plugin.winc.code-runner.run",
+        "when": {
+          "remote": false
+        },
+        "platforms": [
+          "linux",
+          "windows"
+        ]
+      },
+      {
+        "key": "ctrl+alt+m",
+        "command": "main:wp.plugin.winc.code-runner.stop",
+        "when": {
+          "remote": false
+        }
+      },
+      {
+        "key": "ctrl+alt+j",
+        "command": "main:wp.plugin.winc.code-runner.pick",
+        "when": {
+          "remote": false
+        }
+      },
+      {
+        "key": "ctrl+alt+k",
+        "command": "main:wp.plugin.winc.code-runner.custom",
+        "when": {
+          "remote": false
+        }
+      }
+    ],
+    "settings": [
+      {
+        "key": "showRunButton",
+        "title": "%button%",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "ignoreSelection",
+        "title": "%ignore%",
+        "description": "%ignoreHelp%",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "key": "saveFileBeforeRun",
+        "title": "%save%",
+        "description": "%saveHelp%",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "key": "cwd",
+        "title": "%cwd%",
+        "type": "choice",
+        "default": "file",
+        "options": [
+          "file",
+          "workspace"
+        ],
+        "optionLabels": [
+          "%cwdFile%",
+          "%cwdWorkspace%"
+        ]
+      },
+      {
+        "key": "respectShebang",
+        "title": "%shebang%",
+        "description": "%shebangHelp%",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "reuseTerminal",
+        "title": "%reuse%",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "executorMap",
+        "title": "%executors%",
+        "description": "%executorsHelp%",
+        "type": "string",
+        "default": "{}",
+        "multiline": true
+      },
+      {
+        "key": "customCommand",
+        "title": "%customDefault%",
+        "description": "%customHelp%",
+        "type": "string",
+        "default": ""
+      }
+    ]
+  }
+}
