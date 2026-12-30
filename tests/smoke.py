@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,7 +18,10 @@ class Host:
         self.id = 0
         manifest = json.loads((plugin / "plugin.json").read_bytes())
         assert manifest["id"] == "wp.plugin.winc.code-runner"
-        command = manifest["main"]["command"].replace("${plugin:dir}", str(plugin))
+        command = manifest["main"]["command"]
+        if isinstance(command, dict):
+            command = command[{"darwin": "macos", "linux": "linux", "win32": "windows"}[sys.platform]]
+        command = command.replace("${plugin:dir}", str(plugin))
         self.runner = subprocess.Popen([command], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
         self.event("initialize", protocol=1, locale="zh-CN", settings={}, workspace={"path": str(root)})
 

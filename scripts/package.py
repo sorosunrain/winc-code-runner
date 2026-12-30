@@ -26,7 +26,7 @@ def package():
     run("cargo", "build", "--locked", "--release")
     target = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target"))
     executable = target / "release" / NAME
-    local = SOURCE / "bin" / NAME
+    local = SOURCE / ".winc-bin" / NAME
     local.parent.mkdir(exist_ok=True)
     staged = local.with_name(NAME + ".new")
     shutil.copy2(executable, staged)
@@ -41,13 +41,14 @@ def package():
         {k: v for k, v in binding.items() if k != "platforms"}
         for binding in bindings if SYSTEM in binding.get("platforms", [SYSTEM])
     ]
+    manifest["main"].pop("binaries", None)
     manifest["main"]["command"] = "${plugin:dir}/bin/" + NAME
     dist = ROOT / "dist"
     dist.mkdir(exist_ok=True)
     output = dist / f"{manifest['id']}-{manifest['version']}-{SYSTEM}-{CPU}.zip"
     with tempfile.TemporaryDirectory(dir=dist) as tmp:
         folder = Path(tmp) / "code-runner"
-        shutil.copytree(SOURCE, folder, ignore=shutil.ignore_patterns("bin", ".DS_Store"))
+        shutil.copytree(SOURCE, folder, ignore=shutil.ignore_patterns("bin", ".winc-bin", ".DS_Store"))
         (folder / "bin").mkdir()
         shutil.copy2(local, folder / "bin" / NAME)
         (folder / "plugin.json").write_text(

@@ -1,5 +1,6 @@
 /target/
 /dist/
 /plugins/code-runner/bin/
+/plugins/code-runner/.winc-bin/
 __pycache__/
 .DS_Store
