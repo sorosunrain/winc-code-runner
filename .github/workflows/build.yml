@@ -1,0 +1,49 @@
+name: Build Code Runner
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/build.yml
+      - Cargo.toml
+      - Cargo.lock
+      - src/**
+      - scripts/build_release.py
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-26-intel
+            platforms: macos-x64 macos-arm64
+          - runner: ubuntu-24.04
+            platforms: linux-x64
+          - runner: ubuntu-24.04-arm
+            platforms: linux-arm64
+          - runner: windows-2025
+            platforms: windows-x64 windows-arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Test native host and package programs
+        shell: bash
+        run: |
+          export PATH="$HOME/.cargo/bin:$PATH"
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup run stable cargo test --locked
+          ${{ runner.os == 'Windows' && 'python' || 'python3' }} scripts/build_release.py ${{ matrix.platforms }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: code-runner-${{ matrix.runner }}
+          path: dist/code-runner-*.zip
+          if-no-files-found: error
+          compression-level: 0
