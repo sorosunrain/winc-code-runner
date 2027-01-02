@@ -144,14 +144,66 @@ pub fn expand(line: &str, file: &Path, root: &Path) -> Result<Vec<String>> {
     Ok(argv)
 }
 
-fn installed(tool: &str) -> bool {
-    env::var_os("PATH").is_some_and(|paths| {
-        env::split_paths(&paths).any(|dir| {
-            dir.is_absolute()
-                && (dir.join(tool).is_file()
-                    || (cfg!(windows) && dir.join(format!("{tool}.exe")).is_file()))
-        })
-    })
+fn typescript_command(dirs: &[PathBuf], jsx: bool, windows: bool) -> Result<Vec<String>> {
+    let node = || {
+        dirs.iter()
+            .map(|d| d.join("node.exe"))
+            .find(|p| p.is_file())
+    };
+    let arg = |p: &Path| p.to_str().map(str::to_owned).context("Invalid tool path");
+    for (tool, cli) in [
+        ("tsx", "tsx/dist/cli.mjs"),
+        ("bun", ""),
+        ("ts-node", "ts-node/dist/bin.js"),
+    ] {
+        if jsx && tool == "ts-node" {
+            break;
+        }
+        for dir in dirs {
+            let exe = dir.join(if windows {
+                format!("{tool}.exe")
+            } else {
+                tool.to_owned()
+            });
+            if exe.is_file() {
+                #[cfg(unix)]
+                if !windows {
+                    use std::os::unix::fs::PermissionsExt;
+                    if !exe
+                        .metadata()
+                        .is_ok_and(|m| m.permissions().mode() & 0o111 != 0)
+                    {
+                        continue;
+                    }
+                }
+                let mut argv = vec![if windows { arg(&exe)? } else { tool.to_owned() }];
+                if tool == "bun" {
+                    argv.push("run".into());
+                }
+                return Ok(argv);
+            }
+            // npm's extensionless file is a shell script. Never pass it or a
+            // batch command to Winc. Resolve only the known npm entry points.
+            if windows && !cli.is_empty() && dir.join(format!("{tool}.cmd")).is_file() {
+                let modules = if dir.ends_with("node_modules/.bin") {
+                    dir.parent().unwrap().to_owned()
+                } else {
+                    dir.join("node_modules")
+                };
+                let script = modules.join(cli);
+                if script.is_file() {
+                    if let Some(node) = node() {
+                        return Ok(vec![arg(&node)?, arg(&script)?]);
+                    }
+                }
+            }
+        }
+    }
+    ensure!(
+        !jsx,
+        "TSX and JSX require tsx or Bun / TSX 和 JSX 需要 tsx 或 Bun"
+    );
+    Ok(vec!["node".into(), "--experimental-strip-types".into()])
 }
 
 pub fn command(
@@ -166,14 +218,14 @@ pub fn command(
         cmd[0] = override_name;
     } else {
         match lang.id {
-            "typescript" if !installed("tsx") => {
-                cmd = if installed("bun") {
-                    vec!["bun", "run"]
-                } else if installed("ts-node") {
-                    vec!["ts-node"]
-                } else {
-                    vec!["node", "--experimental-strip-types"]
-                };
+            "typescript" | "tsx" => {
+                let paths = env::var_os("PATH").unwrap_or_default();
+                let dirs: Vec<_> = env::split_paths(&paths)
+                    .filter(|d| d.is_absolute())
+                    .collect();
+                let mut argv = typescript_command(&dirs, lang.id == "tsx", cfg!(windows))?;
+                argv.push(path);
+                return Ok(argv);
             }
             "python" if cfg!(windows) => cmd[0] = "python",
             "shellscript" => match source.extension().and_then(|s| s.to_str()) {
@@ -244,6 +296,47 @@ pub fn compile_run(kind: &str, file: PathBuf, output: PathBuf) -> Result<i32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn windows_npm_tools_use_node_and_skip_unusable_shims() -> Result<()> {
+        let mut scratch = Scratch::default();
+        let root = scratch.directory()?.join("npm prefix & tools");
+        let bin = root.join("node_modules/.bin");
+        fs::create_dir_all(&bin)?;
+        let dirs = [root.clone(), bin.clone()];
+        let plan = |jsx| typescript_command(&dirs, jsx, true);
+        for (dir, name) in [(&root, "tsx"), (&bin, "ts-node")] {
+            fs::write(dir.join(name), "#!/bin/sh")?;
+            fs::write(dir.join(format!("{name}.cmd")), "@echo off")?;
+        }
+        let node = root.join("node.exe");
+        fs::write(&node, "")?;
+        assert_eq!(plan(false)?, ["node", "--experimental-strip-types"]);
+        assert!(plan(true).is_err());
+        let ts_node = root.join("node_modules/ts-node/dist/bin.js");
+        fs::create_dir_all(ts_node.parent().unwrap())?;
+        fs::write(&ts_node, "")?;
+        assert_eq!(
+            plan(false)?,
+            [node.to_str().unwrap(), ts_node.to_str().unwrap()]
+        );
+        assert!(plan(true).is_err());
+        let bun = root.join("bun.exe");
+        fs::write(&bun, "")?;
+        assert_eq!(plan(false)?, [bun.to_str().unwrap(), "run"]);
+        assert_eq!(plan(true)?, plan(false)?);
+        let tsx = root.join("node_modules/tsx/dist/cli.mjs");
+        fs::create_dir_all(tsx.parent().unwrap())?;
+        fs::write(&tsx, "")?;
+        assert_eq!(plan(true)?, [node.to_str().unwrap(), tsx.to_str().unwrap()]);
+        assert_eq!(plan(true)?, plan(false)?);
+        fs::remove_file(&node)?;
+        assert_eq!(plan(false)?, [bun.to_str().unwrap(), "run"]);
+        let native = bin.join("tsx.exe");
+        fs::write(&native, "")?;
+        assert_eq!(plan(false)?, [native.to_str().unwrap()]);
+        Ok(())
+    }
     #[test]
     fn supported_headers_only() {
         assert_eq!(

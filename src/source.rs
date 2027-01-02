@@ -14,17 +14,19 @@ fn offset(text: &str, point: &Value) -> Result<usize> {
     };
     let line = index("line")?;
     let col = index("column")?;
-    let start = if line == 0 {
-        0
-    } else {
-        text.match_indices('\n')
-            .nth(line - 1)
-            .context("Invalid line")?
-            .0
-            + 1
-    };
-    let row = text[start..].split('\n').next().unwrap_or_default();
-    let row = row.strip_suffix('\r').unwrap_or(row);
+    // Count CRLF as a single break while keeping the original byte offsets.
+    let mut start = 0;
+    for _ in 0..line {
+        let rest = &text[start..];
+        let end = rest.find(['\r', '\n']).context("Invalid line")?;
+        start += end
+            + if rest[end..].starts_with("\r\n") {
+                2
+            } else {
+                1
+            };
+    }
+    let row = text[start..].split(['\r', '\n']).next().unwrap_or_default();
     // Winc positions are one-based Unicode character counts, not UTF-8 bytes.
     let byte = row
         .char_indices()
@@ -63,7 +65,7 @@ pub struct Scratch {
 }
 
 impl Scratch {
-    fn directory(&mut self) -> Result<&Path> {
+    pub fn directory(&mut self) -> Result<&Path> {
         if self.build.is_none() {
             let dir = std::env::temp_dir().join(random_name()?);
             let mut builder = fs::DirBuilder::new();
@@ -138,6 +140,20 @@ mod tests {
         let doc = json!({"selections":[{"start":{"line":1,"column":3},"end":{"line":2,"column":2},"reversed":true}]});
         assert_eq!(selection(&doc, "你😊a\r\nb🐝").unwrap(), Some("a\r\nb"));
         assert!(selection(&doc, "a").is_err());
+    }
+
+    #[test]
+    fn mixed_line_endings_preserve_the_exact_selection() {
+        let text = "a\r你😊b\r\nc\nd\r\re\r";
+        let doc =
+            json!({"selections":[{"start":{"line":6,"column":2},"end":{"line":2,"column":3}}]});
+        assert_eq!(selection(&doc, text).unwrap(), Some("b\r\nc\nd\r\re"));
+        assert_eq!(
+            offset(text, &json!({"line":7,"column":1})).unwrap(),
+            text.len()
+        );
+        assert!(offset(text, &json!({"line":8,"column":1})).is_err());
+        assert!(offset(text, &json!({"line":2,"column":5})).is_err());
     }
 
     #[test]

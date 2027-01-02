@@ -17,7 +17,10 @@ class Host:
         self.root = root
         self.id = 0
         manifest = json.loads((plugin / "plugin.json").read_bytes())
-        assert manifest["id"] == "wp.plugin.winc.code-runner"
+        assert manifest["id"] == "sorosunrain.code-runner"
+        for group in ("buttons", "menus", "keybindings"):
+            for item in manifest["contributes"][group]:
+                assert item["command"].startswith("main:" + manifest["id"] + ".")
         command = manifest["main"]["command"]
         if isinstance(command, dict):
             command = command[{"darwin": "macos", "linux": "linux", "win32": "windows"}[sys.platform]]
@@ -60,11 +63,20 @@ class Host:
         assert self.reply("getEditor", doc)["text"] is True
         return doc
 
-    def open(self):
+    def open(self, private=False):
         previous = self.id
         self.id += 1
         params = self.reply("openTerminal", {"id": self.id})
-        assert params["show"] and params["cwd"]["path"] == str(self.root)
+        assert params["show"]
+        cwd = Path(params["cwd"]["path"])
+        if private:
+            assert cwd == Path(params["argv"][-1]).parent
+            assert cwd.parent == Path(tempfile.gettempdir()) and cwd.name.startswith("winc_runner_")
+            if os.name == "posix":
+                assert cwd.stat().st_mode & 0o777 == 0o700
+                assert Path(params["argv"][-1]).stat().st_mode & 0o777 == 0o600
+        else:
+            assert cwd == self.root
         assert self.read("setStatus")["params"]["id"] == "stop"
         if previous:
             assert self.reply("closeTerminal", {}) == {"id": previous}
@@ -106,7 +118,7 @@ SAMPLES = {
     "pl": ("perl", 'print "runner-ok";'),
     "dart": ("dart", 'void main(){print("runner-ok");}'),
     "kts": ("kotlinc", 'println("runner-ok")'),
-    "tsx": ("tsx", "const x: string='runner-ok'; console.log(x)"),
+    "tsx": (("tsx", "bun"), "const x: string='runner-ok'; console.log(x)"),
 }
 
 
@@ -122,6 +134,9 @@ def programs(h):
             if ext in ("c", "cpp", "rs"):
                 assert not Path(params["argv"][-1]).parent.exists()
             print("PASS", ext)
+        elif ext == "tsx":
+            assert h.read("notify")["params"]["level"] == "error"
+            print("PASS missing JSX runtime")
         else:
             params = h.open()
             assert str(path) in params["argv"]
@@ -137,11 +152,24 @@ def controls(h):
     h.editor(path, "你😀" + fragment + "\nother", (1, 3, 1, 3 + len(fragment)), dirty=True)
     temp = Path(h.execute()["argv"][-1])
     assert not temp.exists() and path.read_text() == "print('disk')\n"
+    h.editor(path, "wrong\r你😀" + fragment + "\r\nwrong\nwrong", (2, 3, 2, 3 + len(fragment)), dirty=True)
+    h.execute()
     h.editor(path, "print(input())", dirty=True)
     assert h.execute(stdin="runner-ok\n")["save"] == "none"
     assert path.read_text() == "print('disk')\n"
     h.editor(None, "print('runner-ok')", dirty=True)
     h.execute()
+    h.event("workspaceChanged", workspace=None)
+    for mode in ("file", "workspace"):
+        h.event("settingsChanged", settings={"cwd": mode})
+        h.editor(None, "import os, sys\nassert os.path.samefile(sys.path[0], os.getcwd())", dirty=True)
+        plan = h.open(private=True)
+        cwd = Path(plan["cwd"]["path"])
+        subprocess.run(plan["argv"], cwd=cwd, check=True, timeout=10)
+        h.done()
+        assert not cwd.exists()
+    h.event("workspaceChanged", workspace={"path": str(h.root)})
+    print("PASS CR selection and private Python import path, cwd, permissions and cleanup")
     h.event("settingsChanged", settings={"ignoreSelection": True})
     h.editor(path, path.read_text(), (1, 1, 1, 3))
     assert h.execute("disk")["argv"][-1] == str(path)

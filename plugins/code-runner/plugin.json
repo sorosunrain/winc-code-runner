@@ -2,10 +2,10 @@
   "$schema": "https://winc.si/schema/plugin.schema.json",
   "manifestVersion": 1,
   "type": "code",
-  "id": "wp.plugin.winc.code-runner",
+  "id": "sorosunrain.code-runner",
   "name": "%name%",
   "description": "%description%",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "winc": ">=0.4.0",
   "license": "MIT",
   "categories": [
@@ -65,7 +65,7 @@
   "contributes": {
     "buttons": [
       {
-        "command": "main:wp.plugin.winc.code-runner.toggle",
+        "command": "main:sorosunrain.code-runner.toggle",
         "where": "tabBar",
         "title": "%toggle%",
         "icon": "winc:run",
@@ -108,7 +108,7 @@
     ],
     "menus": [
       {
-        "command": "main:wp.plugin.winc.code-runner.run",
+        "command": "main:sorosunrain.code-runner.run",
         "where": [
           "editor",
           "selection",
@@ -122,7 +122,7 @@
         }
       },
       {
-        "command": "main:wp.plugin.winc.code-runner.file",
+        "command": "main:sorosunrain.code-runner.file",
         "where": [
           "selection"
         ],
@@ -133,7 +133,7 @@
         }
       },
       {
-        "command": "main:wp.plugin.winc.code-runner.pick",
+        "command": "main:sorosunrain.code-runner.pick",
         "where": [
           "editor",
           "selection"
@@ -145,7 +145,7 @@
         }
       },
       {
-        "command": "main:wp.plugin.winc.code-runner.custom",
+        "command": "main:sorosunrain.code-runner.custom",
         "where": [
           "editor",
           "selection"
@@ -160,7 +160,7 @@
     "keybindings": [
       {
         "key": "ctrl+alt+r",
-        "command": "main:wp.plugin.winc.code-runner.run",
+        "command": "main:sorosunrain.code-runner.run",
         "when": {
           "remote": false
         },
@@ -170,7 +170,7 @@
       },
       {
         "key": "ctrl+alt+f5",
-        "command": "main:wp.plugin.winc.code-runner.run",
+        "command": "main:sorosunrain.code-runner.run",
         "when": {
           "remote": false
         },
@@ -181,21 +181,21 @@
       },
       {
         "key": "ctrl+alt+m",
-        "command": "main:wp.plugin.winc.code-runner.stop",
+        "command": "main:sorosunrain.code-runner.stop",
         "when": {
           "remote": false
         }
       },
       {
         "key": "ctrl+alt+j",
-        "command": "main:wp.plugin.winc.code-runner.pick",
+        "command": "main:sorosunrain.code-runner.pick",
         "when": {
           "remote": false
         }
       },
       {
         "key": "ctrl+alt+k",
-        "command": "main:wp.plugin.winc.code-runner.custom",
+        "command": "main:sorosunrain.code-runner.custom",
         "when": {
           "remote": false
         }

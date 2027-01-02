@@ -10,6 +10,7 @@ on:
       - Cargo.lock
       - src/**
       - scripts/build_release.py
+      - tests/**
 
 permissions:
   contents: read
@@ -47,3 +48,6 @@ jobs:
           path: dist/code-runner-*.zip
           if-no-files-found: error
           compression-level: 0
+      - name: Run npm TypeScript tools through the Windows terminal protocol
+        if: runner.os == 'Windows'
+        run: python tests/windows_npm.py target/x86_64-pc-windows-msvc/release/code-runner.exe

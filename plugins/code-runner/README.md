@@ -13,10 +13,12 @@ Click ▶ on the tab bar to start. Click it again or use **■ Stop** in the sta
 
 The built-in runners cover JavaScript, TypeScript, JSX/TSX, Python, Shell, Go, Java (JDK 11+), C, C++, Rust, Swift, Lua, Ruby, PHP, Perl, Dart and Kotlin scripts. TypeScript tries tsx, Bun, ts-node and then a Node.js version with type stripping. C and C++ use cc and c++. Language tools must be available on PATH.
 
-Configure the working directory, saving, selection handling and terminal reuse in plugin settings. The executor map accepts filenames, globs, extensions and language IDs. Example: `{"*.test.js":["node","--test","$fullFileName"]}`. Mapped commands require confirmation. Use file variables as separate arguments. The runner does not evaluate shell pipelines.
+On Windows, the runner uses native executables or passes the npm entry script for tsx or ts-node directly to Node.js. Add the global npm directory or your project's `node_modules/.bin` to PATH. An incomplete npm installation is skipped. JSX and TSX require tsx or Bun.
+
+Configure the working directory, saving, selection handling and terminal reuse in plugin settings. The executor map accepts filenames, globs, extensions and language IDs, such as `{"*.test.js":["node","--test","$fullFileName"]}`. Mapped commands require confirmation. Use file variables as separate arguments. The runner does not evaluate shell pipelines.
 
 ## Access and privacy
 
 The plugin requests file access for editor text, standalone files and working directories outside a workspace. Process access allows your chosen interpreters, compilers and custom commands. Run trusted code only. Programs run with your account's privileges.
 
-Modified buffers and selections run from temporary files, normally next to the source for relative imports. You can opt in to saving whole files through Winc. Binaries are built in a temporary directory. Temporary files are removed on normal exit, cancellation or launch failure. A forced crash can leave files behind. The plugin makes no network requests and records no analytics. External tools may use the network or their own caches.
+Modified buffers and selections run from temporary files, normally next to the source for relative imports. Without a file path or workspace, each run gets a private temporary directory for both the script and the terminal's working directory. You can opt in to saving whole files through Winc. Binaries are built in a temporary directory. Temporary files are removed on normal exit, cancellation or launch failure. A forced crash can leave files behind. The plugin makes no network requests and records no analytics. External tools may use the network or their own caches.

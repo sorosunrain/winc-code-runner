@@ -41,7 +41,7 @@ fn first_line(path: &Path) -> Result<String> {
     let mut data = Vec::new();
     File::open(path)?.take(512).read_to_end(&mut data)?;
     Ok(String::from_utf8_lossy(&data)
-        .lines()
+        .split(['\r', '\n'])
         .next()
         .unwrap_or("")
         .to_string())
@@ -154,12 +154,16 @@ impl Runner {
             None
         };
 
-        let parent = path
+        let mut scratch = Scratch::default();
+        // A loose untitled buffer needs a private import path and working directory.
+        let parent = match path
             .as_deref()
             .and_then(Path::parent)
             .or(self.workspace.as_deref())
-            .map(Path::to_path_buf)
-            .unwrap_or_else(env::temp_dir);
+        {
+            Some(dir) => dir.to_owned(),
+            None => scratch.directory()?.to_owned(),
+        };
         let workspace = self.workspace.clone().unwrap_or_else(|| parent.clone());
         let cwd = if self.settings["cwd"] == "workspace" {
             &workspace
@@ -183,7 +187,7 @@ impl Runner {
         let mut override_name = None;
         if self.settings["respectShebang"] != false && action != "pick" && action != "custom" {
             let line = if target == "editor" {
-                text.lines().next().unwrap_or("").to_owned()
+                text.split(['\r', '\n']).next().unwrap_or("").to_owned()
             } else {
                 first_line(path.as_deref().unwrap())?
             };
@@ -236,7 +240,6 @@ impl Runner {
             Some(l) => l.suffixes[0],
             None => "txt",
         };
-        let mut scratch = Scratch::default();
         let file = match content {
             Some(s) => scratch.stage(&parent, suffix, s)?,
             None => path.clone().context("Missing file")?,
