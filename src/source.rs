@@ -68,7 +68,7 @@ impl Scratch {
     pub fn directory(&mut self) -> Result<&Path> {
         if self.build.is_none() {
             let dir = std::env::temp_dir().join(random_name()?);
-            let mut builder = fs::DirBuilder::new();
+            let builder = &mut fs::DirBuilder::new();
             #[cfg(unix)]
             {
                 use std::os::unix::fs::DirBuilderExt;

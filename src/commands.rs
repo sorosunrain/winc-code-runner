@@ -316,10 +316,10 @@ mod tests {
         let ts_node = root.join("node_modules/ts-node/dist/bin.js");
         fs::create_dir_all(ts_node.parent().unwrap())?;
         fs::write(&ts_node, "")?;
-        assert_eq!(
-            plan(false)?,
-            [node.to_str().unwrap(), ts_node.to_str().unwrap()]
-        );
+        let paths = |jsx| -> Result<Vec<PathBuf>> {
+            Ok(plan(jsx)?.into_iter().map(PathBuf::from).collect())
+        };
+        assert_eq!(paths(false)?, [node.clone(), ts_node]);
         assert!(plan(true).is_err());
         let bun = root.join("bun.exe");
         fs::write(&bun, "")?;
@@ -328,7 +328,7 @@ mod tests {
         let tsx = root.join("node_modules/tsx/dist/cli.mjs");
         fs::create_dir_all(tsx.parent().unwrap())?;
         fs::write(&tsx, "")?;
-        assert_eq!(plan(true)?, [node.to_str().unwrap(), tsx.to_str().unwrap()]);
+        assert_eq!(paths(true)?, [node.clone(), tsx]);
         assert_eq!(plan(true)?, plan(false)?);
         fs::remove_file(&node)?;
         assert_eq!(plan(false)?, [bun.to_str().unwrap(), "run"]);
